@@ -4,7 +4,7 @@
   window.siteEnhancementsInstalled = true;
 
   const mobile = window.matchMedia('(max-width: 767px)');
-  const keyboardControls = '.site-nav-toggle .toggle, .site-nav-right .toggle, .sidebar-toggle, .back-to-top, .popup-trigger[role="button"]';
+  const keyboardControls = '.site-nav-toggle, .sidebar-toggle, .back-to-top, .popup-trigger[role="button"]';
 
   function chooseLanguage(messages, fallback) {
     const preferences = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
@@ -30,7 +30,7 @@
       if (!copy || typeof copy.title !== 'string' || !Array.isArray(copy.paragraphs)
         || !copy.paragraphs.every(paragraph => typeof paragraph === 'string')) return;
       const title = root.querySelector('.post-title-link') || root.querySelector('.post-title');
-      const body = root.querySelector('.post-body');
+      const body = root.querySelector('[data-welcome-body], .post-body');
       if (!title || !body) return;
       const editLink = title.querySelector('.post-edit-link');
       title.textContent = copy.title;
@@ -46,7 +46,7 @@
   }
 
   function syncNavigation() {
-    const toggle = document.querySelector('.site-nav-toggle .toggle');
+    const toggle = document.querySelector('.site-nav-toggle');
     const navigation = document.querySelector('.site-nav');
     if (!toggle || !navigation) return;
     if (!navigation.id) navigation.id = 'site-navigation';
@@ -60,7 +60,6 @@
   function closeNavigation() {
     if (!mobile.matches) return;
     document.body.classList.remove('site-nav-on');
-    document.querySelector('.site-nav-toggle .toggle')?.classList.remove('toggle-close');
     syncNavigation();
   }
 
@@ -93,13 +92,13 @@
   }
 
   document.addEventListener('click', event => {
-    if (event.target.closest('.site-nav-toggle .toggle')) syncNavigation();
+    if (event.target.closest('.site-nav-toggle')) syncNavigation();
     if (event.target.closest('.site-nav a[href]') && !event.ctrlKey && !event.metaKey && !event.shiftKey) closeNavigation();
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && mobile.matches && document.body.classList.contains('site-nav-on')) {
       closeNavigation();
-      document.querySelector('.site-nav-toggle .toggle')?.focus();
+      document.querySelector('.site-nav-toggle')?.focus();
     }
     if (!['Enter', ' '].includes(event.key)) return;
     const control = event.target.closest(keyboardControls);

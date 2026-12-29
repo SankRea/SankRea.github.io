@@ -134,6 +134,14 @@
 .novel-reader-progress span { display: block; height: 100%; background: var(--novel-accent); transform: scaleX(0); transform-origin: left; }
 .novel-resume-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 16px; margin-top: 18px; padding: 8px 12px; background: var(--novel-soft); border-radius: 3px; font-size: 12px; color: var(--novel-muted); }
 .novel-resume-notice button { color: var(--novel-accent); text-decoration: underline; text-underline-offset: 4px; }
+.novel-marks { padding: 12px 0; border-bottom: 1px solid var(--novel-line); font-size: 13px; }
+.novel-marks h2 { margin: 0; font-size: 17px; font-weight: 500; }
+.novel-marks ul { padding: 0; margin: 0; list-style: none; }
+.novel-marks li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.novel-marks a { padding: 8px 0; overflow-wrap: anywhere; }
+.novel-marks button { background: transparent; border: 0; cursor: pointer; color: var(--novel-accent); font: inherit; min-height: 44px; flex: none; }
+.novel-marks a:hover, .novel-marks button:hover { text-decoration: underline; }
+.novel-marks button:focus-visible { outline: 2px solid var(--novel-accent); }
 .novel-article { max-width: 720px; margin: 0 auto; }
 .novel-chapter-heading { padding: 50px 0 32px; text-align: center; }
 .novel-chapter-heading .novel-eyebrow { margin: 0; font-size: 12px; }
