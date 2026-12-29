@@ -5,6 +5,7 @@
 
   const settingsKey = 'novel-reader:settings:v1';
   const progressKey = id => `novel-reader:progress:v1:${id}`;
+  const marksKey = id => `novel-reader:marks:v1:${id}`;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   let storageAvailable = true;
   let catalogue = new Map();
@@ -19,9 +20,13 @@
   }
 
   function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
       storageAvailable = false;
       showStorageStatus();
+      return false;
     }
   }
 
@@ -34,39 +39,127 @@
 
   function savedProgress(book) {
     const saved = read(progressKey(book.id));
-    if (!saved || !book.chapters.some(chapter => chapter.path === saved.chapterPath) || !Number.isFinite(saved.ratio)) return null;
-    return { ...saved, ratio: clamp(saved.ratio, 0, 1) };
+    const index = book.chapters.findIndex(chapter => chapter.path === saved?.chapterPath);
+    if (index < 0 || !Number.isFinite(saved?.ratio)) return null;
+    return {
+      index, chapter: book.chapters[index], ratio: clamp(saved.ratio, 0, 1),
+      updatedAt: Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0
+    };
+  }
+
+  function bookPercent(book, index, ratio) {
+    return Math.round((index + ratio) * 100 / book.chapters.length);
+  }
+
+  // Only generated catalogue entries may supply destinations, never stored URLs.
+  function chapterUrl(chapter, hash) {
+    const url = new URL(chapter.url, location.href);
+    if (url.origin !== location.origin) return null;
+    url.hash = hash;
+    return url.href;
   }
 
   function showStorageStatus() {
     const note = active?.root.querySelector('[data-reader-storage-note]');
     if (!note) return;
     note.hidden = false;
-    note.textContent = storageAvailable ? '阅读位置自动保存在当前浏览器。' : '当前浏览器无法保存阅读位置，仍可正常阅读。';
+    note.textContent = storageAvailable ? '阅读位置和书签仅保存在当前浏览器。' : '当前浏览器无法保存阅读位置或书签，仍可正常阅读。';
   }
 
   function refreshShelf() {
+    const home = document.querySelector('[data-home-resume]');
+    if (home) {
+      home.hidden = true;
+      let latest = -1;
+      for (const book of catalogue.values()) {
+        const saved = savedProgress(book);
+        if (!saved || saved.updatedAt <= latest) continue;
+        const href = chapterUrl(saved.chapter, 'resume-reading');
+        if (!href) continue;
+        latest = saved.updatedAt;
+        home.href = href;
+        home.querySelector('[data-home-chapter]').textContent = `${book.title} · ${saved.chapter.title}`;
+        home.querySelector('[data-home-percent]').textContent = `本章 ${Math.round(saved.ratio * 100)}% →`;
+        home.hidden = false;
+      }
+    }
     document.querySelectorAll('[data-novel-book]').forEach(element => {
       const book = catalogue.get(element.dataset.novelBook);
       if (!book) return;
       const saved = savedProgress(book);
-      if (!saved) return;
-      const chapter = book.chapters.find(item => item.path === saved.chapterPath);
       const link = element.querySelector('[data-novel-resume]');
       const note = element.querySelector('[data-novel-progress]');
-      if (link) {
-        // The destination comes from the generated catalogue, never from localStorage.
-        const url = new URL(chapter.url, location.href);
-        if (url.origin !== location.origin) return;
-        url.hash = 'resume-reading';
-        link.href = url.href;
-        link.textContent = '继续阅读 →';
-      }
+      if (!link || !book.chapters.length) return;
+      const href = chapterUrl(saved?.chapter || book.chapters[0], saved ? 'resume-reading' : '');
+      if (!href) return;
+      link.href = href;
+      link.textContent = saved ? '继续阅读 →' : '开始阅读 →';
       if (note) {
-        note.hidden = false;
-        note.textContent = `上次读到《${chapter.title}》 · 本章 ${Math.round(saved.ratio * 100)}%`;
+        note.hidden = !saved;
+        if (saved) note.textContent = `上次读到《${saved.chapter.title}》 · 本章 ${Math.round(saved.ratio * 100)}% · 全书 ${bookPercent(book, saved.index, saved.ratio)}%`;
       }
     });
+  }
+
+  function readMarks(book) {
+    const marks = read(marksKey(book.id));
+    if (!Array.isArray(marks)) return [];
+    return marks.filter(mark => Number.isInteger(mark?.point) && mark.point >= 0 && mark.point <= 10000
+      && book.chapters.some(chapter => chapter.path === mark.path));
+  }
+
+  function refreshMarks() {
+    const panel = document.querySelector('[data-marks]');
+    const book = panel && catalogue.get(panel.dataset.marks);
+    if (!book) return;
+    const marks = readMarks(book);
+    const add = panel.querySelector('[data-mark-add]');
+    panel.hidden = !add && !marks.length;
+    const list = panel.querySelector('[data-mark-list]');
+    list.replaceChildren();
+    for (const mark of marks) {
+      const chapter = book.chapters.find(item => item.path === mark.path);
+      const href = chapterUrl(chapter, 'reader-mark-' + mark.point);
+      if (!href) continue;
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = href;
+      link.textContent = `${chapter.title} · ${Math.round(mark.point / 100)}%`;
+      if (chapter === active?.chapter) {
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          if (chapter !== active?.chapter) return;
+          panel.closest('details').open = false;
+          active.root.querySelector('[data-reader-resume-notice]').hidden = true;
+          active.engaged = false;
+          moveToRatio(active, mark.point / 10000);
+        });
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '删除';
+      remove.setAttribute('aria-label', '删除书签 ' + link.textContent);
+      remove.addEventListener('click', () => {
+        const remaining = readMarks(book).filter(entry => entry.path !== mark.path || entry.point !== mark.point);
+        if (write(marksKey(book.id), remaining)) refreshMarks();
+        else remove.textContent = '删除失败';
+      });
+      item.append(link, remove);
+      list.append(item);
+    }
+  }
+
+  function addMark(reader) {
+    const { book, chapter } = reader;
+    const point = Math.round(metrics(reader).ratio * 10000);
+    const marks = readMarks(book).filter(mark => mark.path !== chapter.path || mark.point !== point);
+    marks.unshift({ path: chapter.path, point });
+    const button = reader.root.querySelector('[data-mark-add]');
+    if (write(marksKey(book.id), marks)) {
+      button.textContent = '在此添加书签';
+      refreshMarks();
+    } else button.textContent = '保存失败，点击重试';
   }
 
   function metrics(reader) {
@@ -90,14 +183,37 @@
     const bar = active.root.querySelector('[data-reader-progress]');
     bar.setAttribute('aria-valuenow', Math.round(ratio * 100));
     bar.querySelector('span').style.transform = `scaleX(${ratio})`;
+    const label = active.root.querySelector('[data-book-percent]');
+    const text = ` · 全书 ${bookPercent(active.book, active.index, ratio)}%`;
+    if (label.textContent !== text) label.textContent = text;
   }
 
-  function saveProgress() {
+  // A second tab may have advanced the book while this chapter was open.
+  function syncReadingPosition() {
+    const { book, chapter, index, root } = active;
+    const saved = savedProgress(book);
+    active.engaged = false;
+    active.saved = saved?.chapter === chapter ? saved : null;
+    active.preview = Boolean(saved && saved.index > index);
+    root.querySelector('[data-reader-preview]').hidden = !active.preview;
+    if (active.preview) {
+      root.querySelector('[data-preview-label]').textContent = `回看本章不会改变续读位置（${saved.chapter.title}）。`;
+    }
+    const canRestore = active.saved?.ratio > .01;
+    root.querySelector('[data-reader-resume-notice]').hidden = !canRestore;
+    if (canRestore) {
+      root.querySelector('[data-reader-resume-label]').textContent = `上次读到本章 ${Math.round(saved.ratio * 100)}%`;
+    }
+  }
+
+  function saveProgress(force = false) {
     clearTimeout(saveTimer);
-    if (!active || !active.engaged || active.suspended) return;
-    write(progressKey(active.book.id), {
+    if (!active || active.suspended || (!force && (active.preview || !active.engaged))) return;
+    const { ratio } = metrics(active);
+    if (!force && !ratio) return;
+    return write(progressKey(active.book.id), {
       chapterPath: active.chapter.path,
-      ratio: metrics(active).ratio,
+      ratio,
       updatedAt: Date.now()
     });
   }
@@ -157,35 +273,34 @@
     const root = document.querySelector('[data-novel-reader]');
     const book = root && catalogue.get(root.dataset.bookId);
     const chapter = book?.chapters.find(item => item.path === root.dataset.chapterPath);
-    if (!chapter) { applySettings(); return; }
+    if (!chapter) { applySettings(); refreshMarks(); return; }
 
-    const saved = savedProgress(book);
     active = {
-      root, book, chapter, prose: root.querySelector('[data-reader-prose]'),
-      saved: saved?.chapterPath === chapter.path ? saved : null,
-      engaged: false, suspended: false
+      root, book, chapter, index: book.chapters.indexOf(chapter),
+      prose: root.querySelector('[data-reader-prose]'), suspended: false
     };
     applySettings();
+    syncReadingPosition();
+    refreshMarks();
     root.querySelector('[data-reader-controls]').hidden = false;
     showStorageStatus();
 
-    // Opening a different chapter starts that chapter; reopening the same one keeps its bookmark.
-    if (!active.saved) write(progressKey(book.id), { chapterPath: chapter.path, ratio: 0, updatedAt: Date.now() });
-    if (active.saved?.ratio > .01) {
-      root.querySelector('[data-reader-resume-notice]').hidden = false;
-      root.querySelector('[data-reader-resume-label]').textContent = `上次读到本章 ${Math.round(active.saved.ratio * 100)}%`;
-    }
+    const mark = readMarks(book).find(item => item.path === chapter.path && location.hash === '#reader-mark-' + item.point);
     if (location.hash === '#resume-reading' && active.saved) {
       restorePosition();
+      history.replaceState(history.state, '', location.pathname + location.search);
+    } else if (mark) {
+      root.querySelector('[data-reader-resume-notice]').hidden = true;
+      moveToRatio(active, mark.point / 10000);
       history.replaceState(history.state, '', location.pathname + location.search);
     }
     displayProgress();
   }
 
-  // Only deliberate scrolling can replace an existing bookmark. Initial layout and PJAX
-  // scroll resets must not turn a saved position into the top of the chapter.
+  // Initial layout and PJAX scroll resets must not overwrite a saved position.
   function engage(event) {
-    if (!active || active.suspended || event.target.closest?.('.novel-reader-toc nav')) return;
+    if (!active || active.suspended || document.body.classList.contains('search-active')
+      || event.target.closest?.('.novel-reader-toc nav, .site-music, .sidebar')) return;
     active.engaged = true;
     active.root.querySelector('[data-reader-resume-notice]').hidden = true;
   }
@@ -194,6 +309,15 @@
   window.addEventListener('touchmove', engage, { passive: true });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') document.querySelectorAll('.novel-reader-toc[open]').forEach(toc => { toc.open = false; });
+    if (!active || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.repeat || event.target !== document.body || active.root.querySelector('details[open]')
+        || document.body.classList.contains('search-active') || window.getSelection()?.isCollapsed === false) return;
+      const rel = event.key === 'ArrowLeft' ? 'prev' : 'next';
+      const link = active.root.querySelector(`.novel-chapter-nav a[rel="${rel}"]`);
+      if (link) { event.preventDefault(); link.click(); }
+      return;
+    }
     if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)
       && !event.target.closest?.('input, textarea, select, button, summary, [contenteditable]')) engage(event);
   });
@@ -211,6 +335,15 @@
     const button = event.target.closest('button');
     if (!active || !button || !active.root.contains(button)) return;
     if (button.hasAttribute('data-reader-restore')) { restorePosition(); return; }
+    if (button.hasAttribute('data-mark-add')) { addMark(active); return; }
+    if (button.hasAttribute('data-use-position')) {
+      if (saveProgress(true)) {
+        active.preview = false;
+        active.engaged = true;
+        active.root.querySelector('[data-reader-preview]').hidden = true;
+      } else button.textContent = '无法保存，点击重试';
+      return;
+    }
     const reader = active;
     const before = metrics(reader);
     const wasInsideProse = window.scrollY >= before.top - before.offset;
@@ -231,13 +364,17 @@
     saveProgress();
     document.querySelectorAll('.novel-reader-toc[open]').forEach(toc => { toc.open = false; });
   }, true);
-  window.addEventListener('pagehide', saveProgress);
+  window.addEventListener('pagehide', () => saveProgress());
   window.addEventListener('resize', displayProgress, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
   document.addEventListener('pjax:send', () => { saveProgress(); active = null; });
   document.addEventListener('pjax:success', initialize);
   window.addEventListener('pageshow', event => { if (event.persisted) initialize(); });
-  window.addEventListener('storage', event => { if (event.key?.startsWith('novel-reader:progress:')) refreshShelf(); });
+  window.addEventListener('storage', event => {
+    if (active && (!event.key || event.key === progressKey(active.book.id))) syncReadingPosition();
+    if (!event.key || event.key.startsWith('novel-reader:progress:')) refreshShelf();
+    if (!event.key || event.key.startsWith('novel-reader:marks:')) refreshMarks();
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();

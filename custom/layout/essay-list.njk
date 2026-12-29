@@ -1,0 +1,10 @@
+<ul class="planet-essays">
+  {% for essay in essays %}
+    <li>
+      <a href="{{ url_for(essay.path) | escape }}">
+        <span>{{ essay.title | escape }}</span>
+        <time datetime="{{ date(essay.date, 'YYYY-MM-DD') }}">{{ date(essay.date, 'YYYY.MM.DD') }}</time>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

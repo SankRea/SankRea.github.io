@@ -16,8 +16,54 @@ code, pre { font-size: 14px !important; }
 .links-of-recent-posts { font-size: .8125em; margin-top: 10px; }
 .links-of-recent-posts-title { font-size: 1.03em; font-weight: 600; margin-top: 0; }
 .links-of-recent-posts-list { list-style: none; margin: 0; padding: 0; }
+.links-of-recent-posts-item a { display: inline-block; padding-block: 3px; }
+.planet-home, .planet-page {
+  --planet-accent: #426750;
+  --planet-muted: #626d65;
+  --planet-line: #dde3dd;
+  --planet-wash: #f1f5ef;
+  text-align: left;
+}
+.planet-home { margin: 28px 0 72px; }
+:is(.planet-home, .planet-page) a { border: 0; color: inherit; overflow-wrap: anywhere; }
+:is(.planet-home, .planet-page) a:hover { color: var(--planet-accent); text-decoration: underline; text-underline-offset: .3em; }
+:is(.planet-home, .planet-page) a:focus-visible { outline: 2px solid var(--planet-accent); outline-offset: 4px; }
+.planet-welcome { padding: 28px 0 36px; text-align: center; }
+.planet-motto { margin: 0 0 10px; color: var(--planet-muted); font: italic 15px/1.6 Georgia, serif; letter-spacing: .04em; }
+.planet-welcome h2 { margin: 0 0 18px; font-size: clamp(24px, 4vw, 34px); font-weight: 500; letter-spacing: .04em; }
+.planet-welcome [data-welcome-body] { max-width: 32em; margin: auto; line-height: 2; text-wrap: pretty; }
+.planet-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; font-size: 14px; color: var(--planet-accent); }
+.planet-links a, .planet-heading a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.planet-welcome .planet-links { margin-top: 24px; }
+.planet-welcome .planet-links a:first-child { padding: 0 20px; border-radius: 3px; background: var(--planet-accent); color: var(--content-bg-color, white); }
+.planet-home .planet-resume { display: flex; align-items: baseline; gap: 4px 18px; flex-wrap: wrap; padding: 14px 20px; background: var(--planet-wash); border-left: 3px solid var(--planet-accent); color: var(--planet-accent); font-size: 13px; }
+.planet-home .planet-resume[hidden] { display: none; }
+.planet-resume strong { flex: 1 1 14em; font-size: 15px; font-weight: 500; }
+.planet-section { margin-top: 40px; }
+.planet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--planet-line); padding-bottom: 8px; }
+.planet-heading :is(h1, h2) { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: .06em; }
+.planet-heading a, .planet-books article > a { color: var(--planet-accent); font-size: 13px; }
+.planet-books { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 22px 40px; margin: 24px 0; }
+.planet-books article { display: flex; flex-direction: column; align-items: start; }
+.planet-books article > span, .planet-essays time { font-size: 13px; color: var(--planet-muted); font-variant-numeric: tabular-nums; }
+.planet-books h3 { margin: 4px 0; font-size: 20px; font-weight: 500; }
+.planet-books p { margin: 4px 0 12px; line-height: 1.9; font-size: 14px; }
+.planet-books article > a { margin-top: auto; }
+.planet-essays { margin: 0; padding: 0; list-style: none; }
+.planet-essays li { border-bottom: 1px solid var(--planet-line); }
+.planet-essays a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 0; }
+.planet-essays time { flex: none; }
+.planet-footer { margin: 32px 0; }
+@media (prefers-color-scheme: dark) {
+  .planet-home, .planet-page {
+    --planet-accent: #abceb3;
+    --planet-muted: #aab7ae;
+    --planet-line: #404942;
+    --planet-wash: #28332c;
+  }
+}
 canvas { pointer-events: none !important; z-index: -1 !important; }
-:is(.site-nav-toggle .toggle, .site-nav-right .toggle, .sidebar-toggle, .back-to-top):focus-visible {
+:is(.site-nav-toggle, .site-nav-search, .sidebar-toggle, .back-to-top):focus-visible {
   outline: 2px solid var(--text-color);
   outline-offset: 3px;
 }
@@ -56,6 +102,12 @@ canvas { pointer-events: none !important; z-index: -1 !important; }
 html.novel-focus .site-music { display: none !important; }
 
 @media (max-width: 767px) {
+  .planet-home { margin-top: 0; }
+  .planet-welcome { padding: 16px 0 24px; }
+  .planet-section { margin-top: 24px; }
+  .planet-books article > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .planet-resume strong { flex-basis: 100%; order: 1; }
+  .planet-resume span:last-child { margin-left: auto; }
   html.site-player-ready {
     --site-player-space: calc(var(--site-player-height) + env(safe-area-inset-bottom, 0px) + 16px);
   }
@@ -63,12 +115,12 @@ html.novel-focus .site-music { display: none !important; }
   body { padding-bottom: var(--site-player-space); }
   canvas { display: none !important; }
   .post-title { overflow-wrap: anywhere; }
-  .site-nav-toggle .toggle,
-  .site-nav-right .toggle {
+  .site-nav-toggle,
+  .site-nav-search {
     box-sizing: border-box;
     min-width: 44px;
     min-height: 44px;
-    padding: 11px;
+    align-items: center;
     cursor: pointer;
     touch-action: manipulation;
   }

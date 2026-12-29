@@ -1,19 +1,17 @@
 /* global hexo */
 'use strict';
 
-let books = [];
-let chaptersByPath = new Map();
-
 function fail(message) {
   throw new Error(`[藏书室] ${message}`);
 }
 
-hexo.extend.generator.register('novels', function(locals) {
-  books = [];
-  chaptersByPath = new Map();
-  const definitions = locals.data.novels?.books || [];
+// Share one ordered catalogue across the page generator, sidebar and sitemap.
+hexo.locals.set('library', () => {
+  const books = [];
+  const chaptersByPath = new Map();
+  const definitions = hexo.locals.get('data').novels?.books || [];
   const ids = new Set();
-  const posts = locals.posts.toArray();
+  const posts = hexo.locals.get('posts').toArray();
 
   for (const definition of definitions) {
     const { id, title } = definition;
@@ -86,12 +84,21 @@ hexo.extend.generator.register('novels', function(locals) {
     });
   }
 
+  return { books, chaptersByPath };
+});
+
+hexo.extend.generator.register('novels', function(locals) {
+  const { books } = locals.library;
   const pageDefaults = { comments: false, toc: { enable: false }, lang: hexo.config.language };
   return [
     {
       path: 'novels/index.html',
       layout: 'novel-library',
-      data: { ...pageDefaults, title: '藏书室', books, chapterCount: books.reduce((sum, book) => sum + book.count, 0) }
+      data: {
+        ...pageDefaults, title: '藏书室', books,
+        description: '黑蜥蜴星球的原创小说目录，按分卷和章节顺序阅读，自动记录阅读位置。',
+        chapterCount: books.reduce((sum, book) => sum + book.count, 0)
+      }
     },
     ...books.map(book => ({
       path: `${book.path}index.html`,
@@ -102,12 +109,12 @@ hexo.extend.generator.register('novels', function(locals) {
 });
 
 hexo.extend.helper.register('novel_chapter', function(post) {
-  return post && chaptersByPath.get(post.path);
+  return post && this.site.library.chaptersByPath.get(post.path);
 });
 
 hexo.extend.helper.register('novel_client_data', function() {
   // Only public chapter paths and display titles enter the browser-side catalogue.
-  return JSON.stringify(books.map(book => ({
+  return JSON.stringify(this.site.library.books.map(book => ({
     id: book.id,
     title: book.title,
     chapters: book.chapters.map(chapter => ({

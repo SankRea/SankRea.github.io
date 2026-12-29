@@ -6,12 +6,12 @@ custom_file_path:
   header: source/_data/header.njk
   sidebar: source/_data/sidebar.njk
   bodyEnd: source/_data/body-end.njk
-# 首页只展示此 abbrlink 对应的欢迎文章；删除此项可恢复文章列表。
+# 首页使用此 abbrlink 的欢迎语和作品导览，删除此项可恢复文章列表。
 home_welcome_post: '4a17b156'
 recent_posts:
-  title: 最近文章
-  icon: fa fa-history
-  max_count: 5
+  title: 最近随笔
+  icon: fa fa-feather-alt
+  max_count: 3
 favicon:
   small: /images/black-lizard/icon-16.png
   medium: /images/black-lizard/icon-32.png
@@ -20,9 +20,10 @@ favicon:
 menu:
   home: / || fa fa-home
   藏书室: /novels/ || fa fa-book-open
-  tags: /tags/ || fa fa-tags
-  categories: /categories/ || fa fa-th
+  随笔: /essays/ || fa fa-feather-alt
+  星球动态: /updates/ || fa fa-satellite
   archives: /archives/ || fa fa-archive
+  about: /about/ || fa fa-user
 sidebar:
   position: right
   width_expanded: 320

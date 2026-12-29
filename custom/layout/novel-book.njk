@@ -25,6 +25,10 @@
         {% endif %}
       </div>
     </header>
+    <section class="novel-marks" data-marks="{{ book.id | escape }}" hidden>
+      <h2>我的书签</h2>
+      <ul data-mark-list></ul>
+    </section>
     <section class="novel-contents" id="novel-contents" aria-labelledby="novel-contents-title">
       <div class="novel-section-heading"><h2 id="novel-contents-title">章节目录</h2><span>按故事顺序阅读</span></div>
       {{ partial('novel-contents.njk', {book: book}) }}

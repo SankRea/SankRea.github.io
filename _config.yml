@@ -5,7 +5,7 @@
 # Site
 title: 黑蜥蜴星球
 subtitle: ''
-description: <font color="#FFFFFF">Ground control to major Tom.</font>
+description: 黑蜥蜴星球是 SankRea 的个人博客，收录原创小说、短篇与生活随笔。
 keywords:
 author: SankRea
 language: zh-CN
@@ -13,7 +13,7 @@ timezone: ''
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://sankrea.github.io
+url: https://drrrrrrrrrr.space
 # permalink: :year/:month/:day/:title/
 # permalink_defaults:
 # pretty_urls:
@@ -120,7 +120,6 @@ deploy:
   branch: master
 # Extensions
 ## Plugins: http://hexo.io/plugins/
-plugins: hexo-generate-feed
 #live 2d
 live2d:
   enable: true

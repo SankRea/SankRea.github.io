@@ -1,6 +1,6 @@
 <div style="margin: 40px 0 20px 0; text-align: left; width: 100%; max-width: 280px; overflow: hidden;">
   
-  <canvas id="canvas" style="width: 100%; height: auto; cursor: pointer;">当前浏览器不支持canvas</canvas>
+  <canvas id="canvas" style="width: 100%; height: auto;" aria-hidden="true">当前浏览器不支持canvas</canvas>
 
 </div>
 
@@ -150,7 +150,7 @@ if(canvas.getContext){
     // 依然保持高分辨率，以获得“饱满”的粒子效果
     var H = 75, W = 800; 
     
-    canvas.height = H;
+    canvas.height = 100;
     canvas.width = W;
     cxt.fillStyle = '#333';
 
@@ -225,7 +225,7 @@ if(canvas.getContext){
     }
 
     function render(){
-        canvas.height = 100;
+        cxt.clearRect(0, 0, canvas.width, canvas.height);
         cxt.fillStyle = '#333';
         for(var i = 0; i < data.length; i++){
             renderDigit(i,data[i]);
@@ -239,12 +239,36 @@ if(canvas.getContext){
         }
     }
 
-    clearInterval(oTimer);
-    var oTimer = setInterval(function(){
+    var timer;
+    var inView = !('IntersectionObserver' in window);
+    var compact = window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)');
+
+    function tick(){
         updateDigitTime();
         updateBalls();
         render();
-    },50);
+        timer = setTimeout(tick, balls.length ? 50 : 1000 - Date.now() % 1000);
+    }
+
+    function refreshClock(){
+        clearTimeout(timer);
+        if (!inView || document.hidden || compact.matches || document.documentElement.classList.contains('novel-focus')) {
+            balls.length = 0;
+            return;
+        }
+        tick();
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function(entries){
+            inView = entries[entries.length - 1].isIntersecting;
+            refreshClock();
+        }).observe(canvas);
+    }
+    compact.addEventListener('change', refreshClock);
+    document.addEventListener('visibilitychange', refreshClock);
+    new MutationObserver(refreshClock).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    refreshClock();
 }
 
 })();

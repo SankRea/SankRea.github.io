@@ -1,14 +1,23 @@
-var OriginTitle = document.title;
-var titleTime;
+(() => {
+  let title;
+  let timer;
 
-document.addEventListener('visibilitychange', function() {
+  // PJAX replaces the title while keeping this script alive.
+  document.addEventListener('pjax:success', () => {
+    clearTimeout(timer);
+    title = undefined;
+  });
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(timer);
     if (document.hidden) {
-        document.title = '╭(°A°`)╮ 页面崩溃啦 ~';
-        clearTimeout(titleTime);
-    } else {
-        document.title = '(ฅ>ω<*ฅ) 噫又好了~';
-        titleTime = setTimeout(function() {
-            document.title = OriginTitle;
-        }, 2000);
+      title ??= document.title;
+      document.title = '暂时失去地球信号…';
+    } else if (title !== undefined) {
+      document.title = '已重新建立星际连接';
+      timer = setTimeout(() => {
+        document.title = title;
+        title = undefined;
+      }, 2000);
     }
-});
+  });
+})();

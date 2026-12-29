@@ -8,7 +8,8 @@ module.exports = function(path, text, options = {}, decode = false) {
   // No base: relative paths, anchors and protocol-relative links stay internal.
   const data = URL.parse(path);
   const siteHost = new URL(config.url).hostname;
-  const isExternal = data !== null && data.hostname !== siteHost;
+  // Same-host projects have their own layouts and must bypass NexT PJAX.
+  const isExternal = data !== null && (data.hostname !== siteHost || Object.values(theme.links || {}).includes(path));
 
   let exturl = '';
   let tag = 'a';

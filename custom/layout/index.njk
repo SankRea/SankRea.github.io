@@ -7,12 +7,9 @@
 
 {% block content %}
 
-  {%- if theme.home_welcome_post and page.current === 1 %}
-    {%- for post in site.posts.toArray() %}
-      {%- if post.abbrlink === theme.home_welcome_post %}
-        {{ partial('welcome.njk', {post: post, is_index: true}) }}
-      {%- endif %}
-    {%- endfor %}
+  {%- set welcome = theme.home_welcome_post and page.current === 1 and site.posts.findOne({abbrlink: theme.home_welcome_post}) %}
+  {%- if welcome %}
+    {{ partial('home.njk', {post: welcome}) }}
   {%- else %}
     {%- for post in page.posts.toArray() %}
       {{ partial('_macro/post.njk', {post: post, is_index: true}) }}

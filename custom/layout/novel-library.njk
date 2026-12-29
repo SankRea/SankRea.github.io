@@ -34,6 +34,6 @@
         <p class="novel-empty">藏书室还在整理，故事即将到来。</p>
       {% endfor %}
     </div>
-    <footer class="novel-library-footer"><span>每一个故事，都有自己的远方。</span><span>阅读位置仅保存在当前浏览器</span></footer>
+    <footer class="novel-library-footer"><a href="{{ url_for('novels/rss.xml') }}" target="_blank" rel="noopener">订阅小说更新 RSS</a><span>阅读位置和书签仅保存在当前浏览器</span></footer>
   </section>
 {% endblock %}

@@ -14,15 +14,13 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
-  let enabled = saved.enabled !== false;
+  // Older versions also saved enabled=true on automatic startup.
+  let enabled = saved.showOnHome === true;
   let voiceMuted = saved.voiceMuted === true;
   let voiceContext;
   let voiceLoad;
   let voiceClips;
   let voiceController;
-  let voiceDelay;
-  let voiceIdle;
-  let voiceFailed = false;
   let voiceSource;
   let voiceGain;
   let voiceTicket = 0;
@@ -72,7 +70,7 @@
   const isHome = () => Boolean(document.querySelector('.main-inner.index [data-welcome-copy]'))
     && !mobileLayout.matches && !document.documentElement.classList.contains('novel-focus');
   function remember() {
-    try { localStorage.setItem(storageKey, JSON.stringify({ enabled, voiceMuted, ...position })); } catch {}
+    try { localStorage.setItem(storageKey, JSON.stringify({ showOnHome: enabled, voiceMuted, ...position })); } catch {}
   }
   function place() {
     if (host.hidden) return;
@@ -102,10 +100,9 @@
     muteButton.textContent = voiceMuted ? '已静音' : '语音开';
     muteButton.setAttribute('aria-pressed', String(voiceMuted));
     muteButton.setAttribute('aria-label', voiceMuted ? '开启角色语音' : '静音角色语音');
-    muteButton.hidden = !voiceClips;
-    stage.setAttribute('aria-label', voiceClips && !voiceMuted
-      ? '戳一戳史尔特尔并播放日文语音；拖动后松手可自由下落'
-      : '戳一戳史尔特尔；拖动后松手可自由下落');
+    muteButton.hidden = !pet;
+    const voiceHint = voiceMuted ? '' : voiceClips ? '并播放日文语音' : '并加载日文语音';
+    stage.setAttribute('aria-label', `戳一戳史尔特尔${voiceHint}；拖动后松手可自由下落`);
     if (app) {
       if (host.hidden || document.hidden) { releaseDrag(); app.stop(); }
       else app.start();
@@ -114,30 +111,11 @@
       button.disabled = !pet || !actions[button.dataset.petAction];
     });
     place();
-    if (!pet || host.hidden || document.hidden) cancelVoicePreparation();
-    else scheduleVoices();
+    if (!pet || voiceMuted || host.hidden || document.hidden) cancelVoicePreparation();
   }
 
   function cancelVoicePreparation() {
-    clearTimeout(voiceDelay);
-    voiceDelay = undefined;
-    if (voiceIdle !== undefined) window.cancelIdleCallback(voiceIdle);
-    voiceIdle = undefined;
     voiceController?.abort();
-  }
-  function scheduleVoices() {
-    if (!pet || loading || host.hidden || document.hidden || voiceClips || voiceLoad || voiceFailed
-      || voiceDelay !== undefined || voiceIdle !== undefined) return;
-    // Give the visible model time to render and animate before requesting any audio.
-    voiceDelay = setTimeout(() => {
-      voiceDelay = undefined;
-      const prepare = () => {
-        voiceIdle = undefined;
-        if (pet && !host.hidden && !document.hidden && isHome()) loadVoices();
-      };
-      if ('requestIdleCallback' in window) voiceIdle = window.requestIdleCallback(prepare, { timeout: 1500 });
-      else prepare();
-    }, 3000);
   }
 
   function showVoiceNotice(message, duration = 4000) {
@@ -158,7 +136,8 @@
     voiceNotice.hidden = true;
   }
   function loadVoices() {
-    if (voiceLoad) return voiceLoad;
+    if (voiceLoad || voiceClips || voiceMuted || !pet || host.hidden || document.hidden || !isHome()) return;
+    showVoiceNotice('正在加载语音…', 20000);
     voiceLoad = (async () => {
       const abort = new AbortController();
       voiceController = abort;
@@ -199,25 +178,26 @@
         clearTimeout(timeout);
         abort.abort();
       }
-    })().then(clips => { voiceClips = clips; voiceFailed = false; }).catch(error => {
-      // Cancellation can resume on return; actual errors wait for another poke.
-      voiceFailed = error.name !== 'AbortError';
-      if (voiceFailed) console.warn('[ArkPet voice]', error);
+    })().then(clips => {
+      voiceClips = clips;
+      showVoiceNotice('语音已就绪，再戳一下就能听到。');
+    }).catch(error => {
+      if (error.name === 'AbortError') return;
+      console.warn('[ArkPet voice]', error);
+      if (!voiceMuted && !host.hidden && !document.hidden) showVoiceNotice('语音加载失败，再戳一下重试。');
     }).finally(() => {
       voiceLoad = null;
       voiceController = null;
       sync();
     });
-    return voiceLoad;
   }
   async function playVoice() {
+    if (voiceMuted || host.hidden || document.hidden || !isHome()) return;
     if (!voiceClips) {
-      // A poke before preparation finishes only animates; never play it later.
-      voiceFailed = false;
-      scheduleVoices();
+      // Fetch only on interaction. Never replay a poke after a network delay.
+      loadVoices();
       return;
     }
-    if (voiceMuted || host.hidden || document.hidden || !isHome()) return;
     stopVoice();
     const ticket = voiceTicket;
     try {
@@ -254,6 +234,7 @@
   muteButton.addEventListener('click', () => {
     voiceMuted = !voiceMuted;
     if (voiceMuted) stopVoice();
+    else loadVoices();
     remember();
     sync();
   });

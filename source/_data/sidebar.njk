@@ -1,19 +1,29 @@
-{# RecentPosts #}
-{%- if theme.recent_posts %}
+{%- if theme.recent_posts and site.essays.length %}
   <div class="links-of-recent-posts motion-element">
     <div class="links-of-recent-posts-title">
-      {%- if theme.recent_posts.icon %}
-      <i class="{{ theme.recent_posts.icon }} fa-fw"></i>
-      {%- endif %}
-      {{ theme.recent_posts.title }}
+      {% if theme.recent_posts.icon %}<i class="{{ theme.recent_posts.icon }} fa-fw" aria-hidden="true"></i>{% endif %}
+      {{ theme.recent_posts.title | escape }}
     </div>
     <ul class="links-of-recent-posts-list">
-      {%- set posts = site.posts.sort('date', 'desc').toArray() %}
-      {%- for post in posts.slice('0', theme.recent_posts.max_count) %}
+      {% for post in site.essays.slice(0, theme.recent_posts.max_count) %}
         <li class="links-of-recent-posts-item">
-          {{ next_url(post.path, post.title, {title: post.path}) }}
+          <a href="{{ url_for(post.path) | escape }}">{{ post.title | escape }}</a>
         </li>
-      {%- endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+{%- endif %}
+{%- if site.library.books.length %}
+  <div class="links-of-recent-posts motion-element">
+    <div class="links-of-recent-posts-title"><i class="fa fa-book-open fa-fw" aria-hidden="true"></i> 小说更新</div>
+    <ul class="links-of-recent-posts-list">
+      {% for book in site.library.books %}
+        {% if book.latest %}
+          <li class="links-of-recent-posts-item">
+            <a href="{{ url_for(book.latest.path) | escape }}">{{ book.title | escape }} · {{ book.latest.title | escape }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
     </ul>
   </div>
 {%- endif %}

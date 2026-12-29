@@ -1,0 +1,52 @@
+{{ partial('novel-catalogue.njk') }}
+<div class="planet-home">
+  <section class="planet-welcome" data-welcome-copy="{{ site.data.welcome | safedump | escape }}">
+    <p class="planet-motto" lang="en">Ground control to Major Tom.</p>
+    <h2><a class="post-title-link" href="{{ url_for(post.path) | escape }}">{{ post.title | escape }}</a></h2>
+    <div data-welcome-body>{{ post.content }}</div>
+    <nav class="planet-links" aria-label="初次来访">
+      <a href="{{ url_for('novels/') }}">进入藏书室 <span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('about/') }}">关于这颗星球</a>
+    </nav>
+  </section>
+
+  <a class="planet-resume" data-home-resume hidden>
+    <span>继续阅读</span><strong data-home-chapter></strong><span data-home-percent></span>
+  </a>
+
+  {% if site.library.books.length %}
+    <section class="planet-section" aria-labelledby="home-books">
+      <div class="planet-heading">
+        <h2 id="home-books">长篇小说</h2>
+        <a href="{{ url_for('novels/') }}">藏书室 <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="planet-books">
+        {% for book in site.library.books %}
+          <article>
+            <span>{{ book.status | escape }} · {{ book.count }} 章</span>
+            <h3><a href="{{ url_for(book.path) | escape }}">{{ book.title | escape }}</a></h3>
+            <p>{{ book.description | escape }}</p>
+            {% if book.latest %}
+              <a href="{{ url_for(book.latest.path) | escape }}">已收录至 {{ book.latest.title | escape }}</a>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if site.essays.length %}
+    <section class="planet-section" aria-labelledby="home-essays">
+      <div class="planet-heading">
+        <h2 id="home-essays">最近随笔</h2>
+        <a href="{{ url_for('essays/') }}">全部随笔 <span aria-hidden="true">→</span></a>
+      </div>
+      {{ partial('essay-list.njk', {essays: site.essays.slice(0, 3)}) }}
+    </section>
+  {% endif %}
+  <nav class="planet-links planet-footer" aria-label="更多内容">
+    <a href="{{ url_for('updates/') }}">星球动态</a>
+    <a href="{{ url_for('archives/') }}">文章归档</a>
+    <a href="{{ url_for('rss.xml') }}" target="_blank" rel="noopener">RSS 订阅</a>
+  </nav>
+</div>

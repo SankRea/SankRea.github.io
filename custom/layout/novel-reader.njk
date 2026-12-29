@@ -3,12 +3,18 @@
   <div class="novel-reader-topline">
     <a href="{{ url_for('novels/') | escape }}">← 藏书室</a>
     <a href="{{ url_for(reading.book.path) | escape }}">{{ reading.book.title | escape }}</a>
-    <span>{{ reading.index }} / {{ reading.book.count }} 章</span>
+    <span>{{ reading.index }} / {{ reading.book.count }} 章<span data-book-percent></span></span>
   </div>
   <div class="novel-reader-toolbar">
     <details class="novel-reader-toc">
       <summary>章节目录 <span aria-hidden="true">⌄</span></summary>
-      <nav aria-label="本书章节">{{ partial('novel-contents.njk', {book: reading.book, activePath: reading.chapter.path}) }}</nav>
+      <nav aria-label="本书章节">
+        <div class="novel-marks" data-marks="{{ reading.book.id | escape }}" hidden>
+          <button type="button" data-mark-add>在此添加书签</button>
+          <ul data-mark-list></ul>
+        </div>
+        {{ partial('novel-contents.njk', {book: reading.book, activePath: reading.chapter.path}) }}
+      </nav>
     </details>
     <div class="novel-reader-controls" data-reader-controls hidden>
       <div class="novel-font-controls" role="group" aria-label="正文字号">
@@ -27,6 +33,9 @@
   <div class="novel-reader-progress" data-reader-progress role="progressbar" aria-label="本章阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   <div class="novel-resume-notice" data-reader-resume-notice hidden>
     <span data-reader-resume-label></span><button type="button" data-reader-restore>回到上次位置</button>
+  </div>
+  <div class="novel-resume-notice" data-reader-preview hidden>
+    <span data-preview-label></span><button type="button" data-use-position>改从本章续读</button>
   </div>
   <article class="novel-article" itemscope itemtype="https://schema.org/Article">
     <header class="novel-chapter-heading">
